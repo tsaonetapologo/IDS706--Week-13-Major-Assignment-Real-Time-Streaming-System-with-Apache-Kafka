@@ -77,3 +77,15 @@ After starting the stack, run the focused generator and database replay tests:
 docker compose -p air-quality-assignment -f air-quality/docker-compose.yml run --rm --no-deps \
   -v "$PWD/air-quality/tests:/tests:ro" consumer python -m pytest -q -p no:cacheprovider /tests
 ```
+
+## Public deployment
+
+The assignment requires a publicly reachable URL, which local Docker alone
+does not provide. Deploy the stack on a persistent host with Docker; terminate
+HTTPS at a reverse proxy that forwards to `127.0.0.1:8502`, then replace the
+URL at the top of both READMEs with the actual public URL. Keep the host and
+producer running for the demonstration. The sample PostgreSQL configuration
+uses passwordless trust authentication and does not publish a database port;
+it is suitable only for a trusted, isolated Docker host. Before a public or
+shared deployment, configure database authentication and network isolation,
+protect any credentials outside the repository, and secure the host and proxy.
