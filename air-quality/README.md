@@ -36,3 +36,12 @@ primary key and an atomic aggregate update prevent double counting on replay.
 Malformed events and storage or delivery errors fail visibly rather than
 being silently dropped. This is a single-node demonstration, not a
 high-availability Kafka deployment.
+
+## Run locally
+
+Requires Docker with Compose and an internet connection to pull images and
+install dependencies into the image. From the repository root:
+
+```sh
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml up --build -d
+```
