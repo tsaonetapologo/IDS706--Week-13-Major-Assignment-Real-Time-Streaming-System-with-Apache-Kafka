@@ -1,7 +1,8 @@
 # Live neighborhood air quality
 
-**Dashboard URL:** No public deployment has been provisioned yet. Locally:
-http://localhost:8502.
+**Public dashboard:** https://dashboardpy-emfeygscsmdajfxob2qrxh.streamlit.app/
+
+Local dashboard: http://localhost:8502.
 
 Five simulated sensors represent roadside, residential, industrial and park
 sites. Every second, one sensor emits an event; each sensor's PM2.5 value
@@ -106,7 +107,7 @@ arrive until the local services are running again.
    repository with Python 3.12. In advanced settings add a root-level secret
    `DATABASE_URL = "postgresql://..."`, using the Supabase session-pooler
    string. Secrets belong only in the platform's secret settings, not Git.
-   Copy the resulting public URL to the top of both READMEs.
+   The deployed dashboard URL is at the top of this README.
 
 The local-only PostgreSQL configuration uses passwordless trust authentication
 and does not publish a database port. It is suitable only for a trusted,

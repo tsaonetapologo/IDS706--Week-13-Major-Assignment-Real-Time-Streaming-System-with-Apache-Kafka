@@ -1,6 +1,6 @@
 # Real-time air-quality streaming
 
-**Public dashboard URL:** Not deployed yet.
+**Public dashboard:** https://dashboardpy-emfeygscsmdajfxob2qrxh.streamlit.app/
 
 The project streams simulated neighborhood sensor readings through Kafka into
 PostgreSQL and a live Streamlit dashboard. See the [project README](air-quality/README.md)
