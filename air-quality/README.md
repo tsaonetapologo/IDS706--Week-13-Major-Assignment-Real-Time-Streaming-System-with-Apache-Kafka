@@ -57,3 +57,9 @@ docker compose -p air-quality-assignment -f air-quality/docker-compose.yml logs 
 docker compose -p air-quality-assignment -f air-quality/docker-compose.yml exec db \
   psql -U air_quality -d air_quality -c "SELECT count(*) FROM readings; SELECT * FROM minute_air_quality ORDER BY minute DESC LIMIT 10;"
 ```
+
+To stop without deleting stored data:
+
+```sh
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml down
+```
