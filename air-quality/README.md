@@ -30,3 +30,9 @@ incrementally maintains the count, PM2.5 sum and count above 35.4 µg/m³ for
 each neighborhood and UTC minute in `minute_air_quality`. The dashboard
 displays the derived average (sum / count) and high-reading count alongside
 the raw measurements.
+
+The consumer commits offsets after the database transaction; an event UUID
+primary key and an atomic aggregate update prevent double counting on replay.
+Malformed events and storage or delivery errors fail visibly rather than
+being silently dropped. This is a single-node demonstration, not a
+high-availability Kafka deployment.
