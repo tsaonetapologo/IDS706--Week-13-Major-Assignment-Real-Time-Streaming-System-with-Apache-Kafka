@@ -45,3 +45,15 @@ install dependencies into the image. From the repository root:
 ```sh
 docker compose -p air-quality-assignment -f air-quality/docker-compose.yml up --build -d
 ```
+
+Open http://localhost:8502. It may take a minute for Kafka and the application
+to start; readings and aggregates should then update automatically. Leave the
+stack running for at least five minutes to demonstrate the continuous stream.
+To check the services and watch the row count grow:
+
+```sh
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml ps
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml logs --tail=20 producer consumer
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml exec db \
+  psql -U air_quality -d air_quality -c "SELECT count(*) FROM readings; SELECT * FROM minute_air_quality ORDER BY minute DESC LIMIT 10;"
+```
