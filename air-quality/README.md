@@ -63,3 +63,8 @@ To stop without deleting stored data:
 ```sh
 docker compose -p air-quality-assignment -f air-quality/docker-compose.yml down
 ```
+
+Named volumes preserve the database and Kafka offsets across restarts. Database
+initialization scripts run only on a fresh PostgreSQL volume. If intentionally
+starting over, `docker compose -p air-quality-assignment -f air-quality/docker-compose.yml down -v`
+deletes this project's Kafka and database data.
