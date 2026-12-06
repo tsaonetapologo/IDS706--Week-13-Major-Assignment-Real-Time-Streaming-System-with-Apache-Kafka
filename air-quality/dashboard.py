@@ -14,7 +14,8 @@ st.caption("Synthetic sensor readings, not real measurements. Refreshes every 5 
 
 @st.fragment(run_every=5)
 def live_dashboard():
-    with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
+    database_url = os.environ.get("DATABASE_URL") or st.secrets["DATABASE_URL"]
+    with psycopg.connect(database_url) as connection:
         with connection.cursor() as cursor:
             cursor.execute("""
                 SELECT count(*), avg(pm25_ug_m3),

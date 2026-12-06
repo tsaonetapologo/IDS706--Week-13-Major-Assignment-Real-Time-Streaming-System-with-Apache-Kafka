@@ -19,3 +19,6 @@ CREATE TABLE minute_air_quality (
     high_reading_count BIGINT NOT NULL,
     PRIMARY KEY (minute, neighborhood)
 );
+
+ALTER TABLE readings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE minute_air_quality ENABLE ROW LEVEL SECURITY;

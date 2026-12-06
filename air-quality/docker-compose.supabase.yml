@@ -1,0 +1,7 @@
+services:
+  consumer:
+    environment:
+      DATABASE_URL: ${SUPABASE_DATABASE_URL:?Set SUPABASE_DATABASE_URL in an untracked env file}
+  dashboard:
+    environment:
+      DATABASE_URL: ${SUPABASE_DATABASE_URL:?Set SUPABASE_DATABASE_URL in an untracked env file}

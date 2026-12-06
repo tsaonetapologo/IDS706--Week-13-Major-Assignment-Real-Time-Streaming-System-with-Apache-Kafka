@@ -80,15 +80,38 @@ docker compose -p air-quality-assignment -f air-quality/docker-compose.yml run -
 
 ## Public deployment
 
-The assignment requires a publicly reachable URL, which local Docker alone
-does not provide. Deploy the stack on a persistent host with Docker; terminate
-HTTPS at a reverse proxy that forwards to `127.0.0.1:8502`, then replace the
-URL at the top of both READMEs with the actual public URL. Keep the host and
-producer running for the demonstration. The sample PostgreSQL configuration
-uses passwordless trust authentication and does not publish a database port;
-it is suitable only for a trusted, isolated Docker host. Before a public or
-shared deployment, configure database authentication and network isolation,
-protect any credentials outside the repository, and secure the host and proxy.
+The dashboard can run on Streamlit Community Cloud using a Supabase Postgres
+database, while Kafka, the producer and consumer run on your own computer.
+The dashboard remains reachable when the computer is off, but no new readings
+arrive until the local services are running again.
+
+1. Create a Supabase project and run the contents of `schema.sql` in its SQL
+   editor once. The tables have row-level security enabled with no public
+   policies. The pipeline uses a direct PostgreSQL connection, not the Data API.
+2. In Supabase's **Connect** dialog, copy the session-pooler connection string
+   (IPv4 compatible), replace the password placeholder, and append
+   `?sslmode=require`. Percent-encode reserved characters in the password.
+3. Store the connection string in an untracked file named `air-quality/.env`:
+   `SUPABASE_DATABASE_URL=postgresql://...`. Never commit or share this file.
+   For a real deployment, use separate least-privilege database roles for the
+   consumer and dashboard instead of the project administrator.
+4. From the repository root, start the services against Supabase:
+
+   ```sh
+   docker compose --env-file air-quality/.env -p air-quality-assignment \
+     -f air-quality/docker-compose.yml -f air-quality/docker-compose.supabase.yml up --build -d
+   ```
+
+5. In Streamlit Community Cloud, deploy `air-quality/dashboard.py` from this
+   repository with Python 3.12. In advanced settings add a root-level secret
+   `DATABASE_URL = "postgresql://..."`, using the Supabase session-pooler
+   string. Secrets belong only in the platform's secret settings, not Git.
+   Copy the resulting public URL to the top of both READMEs.
+
+The local-only PostgreSQL configuration uses passwordless trust authentication
+and does not publish a database port. It is suitable only for a trusted,
+isolated Docker host. The Compose overlay still starts that unused local
+database; the consumer and dashboard connect to Supabase instead.
 
 ## Outcome and limits
 

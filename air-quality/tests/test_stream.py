@@ -1,9 +1,11 @@
 import random
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import psycopg
 
+import consumer
 from consumer import STORE_READING
 from producer import SENSORS, make_reading
 
@@ -48,3 +50,17 @@ def test_replay_does_not_double_count_minute_aggregate():
         ).fetchone()
         assert row == (2, 60.0, 1)
         connection.rollback()
+
+
+def test_dashboard_accepts_streamlit_database_secret(monkeypatch):
+    import os
+
+    from streamlit.testing.v1 import AppTest
+
+    database_url = os.environ["DATABASE_URL"]
+    monkeypatch.delenv("DATABASE_URL")
+    app = AppTest.from_file(str(Path(consumer.__file__).with_name("dashboard.py")))
+    app.secrets["DATABASE_URL"] = database_url
+    app.run(timeout=30)
+    assert not app.exception
+    assert len(app.metric) == 4
