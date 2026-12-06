@@ -68,3 +68,12 @@ Named volumes preserve the database and Kafka offsets across restarts. Database
 initialization scripts run only on a fresh PostgreSQL volume. If intentionally
 starting over, `docker compose -p air-quality-assignment -f air-quality/docker-compose.yml down -v`
 deletes this project's Kafka and database data.
+
+## Tests
+
+After starting the stack, run the focused generator and database replay tests:
+
+```sh
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml run --rm --no-deps \
+  -v "$PWD/air-quality/tests:/tests:ro" consumer python -m pytest -q -p no:cacheprovider /tests
+```
