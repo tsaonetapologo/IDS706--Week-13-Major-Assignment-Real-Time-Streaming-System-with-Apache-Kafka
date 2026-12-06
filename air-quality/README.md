@@ -21,3 +21,12 @@ Synthetic sensors -> Python producer -> Kafka: air-quality-readings
                                              |
                             Streamlit dashboard (refreshes every 5 s)
 ```
+
+Events have a UUID, UTC timestamp, sensor ID, neighborhood, site type,
+PM2.5 concentration, temperature and relative humidity. The Kafka message key
+is the sensor ID so that readings from the same sensor go to the same partition
+and preserve their order. The consumer stores every field in `readings`, and
+incrementally maintains the count, PM2.5 sum and count above 35.4 µg/m³ for
+each neighborhood and UTC minute in `minute_air_quality`. The dashboard
+displays the derived average (sum / count) and high-reading count alongside
+the raw measurements.
