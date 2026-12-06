@@ -89,3 +89,11 @@ uses passwordless trust authentication and does not publish a database port;
 it is suitable only for a trusted, isolated Docker host. Before a public or
 shared deployment, configure database authentication and network isolation,
 protect any credentials outside the repository, and secure the host and proxy.
+
+## Outcome and limits
+
+The intended outcome is a steadily growing raw table and live per-minute
+aggregates visible on the dashboard. The dashboard's charts show at most 5,000
+readings from the last hour; headline metrics are all-time. The high threshold
+is a simple illustrative rule, not a regulatory AQI calculation. No Flink or
+sequential prediction extension is claimed.
