@@ -4,8 +4,8 @@
 
 Local dashboard: http://localhost:8502.
 
-Five simulated sensors represent roadside, residential, industrial and park
-sites. Every second, one sensor emits an event; each sensor's PM2.5 value
+I designed five simulated sensors representing roadside, residential, industrial
+and park sites. Every second, one sensor emits an event; each sensor's PM2.5 value
 depends on its previous value, its location, time-of-day traffic, noise and
 occasional spikes. Temperature and humidity also vary together. These are
 synthetic values, not measurements or health advice. The generator runs
@@ -25,8 +25,8 @@ Synthetic sensors -> Python producer -> Kafka: air-quality-readings
 
 Events have a UUID, UTC timestamp, sensor ID, neighborhood, site type,
 PM2.5 concentration, temperature and relative humidity. The Kafka message key
-is the sensor ID so that readings from the same sensor go to the same partition
-and preserve their order. The consumer stores every field in `readings`, and
+is the sensor ID; I chose it so readings from the same sensor go to the same
+partition and preserve their order. The consumer stores every field in `readings`, and
 incrementally maintains the count, PM2.5 sum and count above 35.4 µg/m³ for
 each neighborhood and UTC minute in `minute_air_quality`. The dashboard
 displays the derived average (sum / count) and high-reading count alongside
@@ -143,10 +143,37 @@ and does not publish a database port. It is suitable only for a trusted,
 isolated Docker host. The Compose overlay still starts that unused local
 database; the consumer and dashboard connect to Supabase instead.
 
-## Outcome and limits
+## Observations and conclusions
 
-The intended outcome is a steadily growing raw table and live per-minute
-aggregates visible on the dashboard. The dashboard's charts show at most 5,000
-readings from the last hour; headline metrics are all-time. The high threshold
-is a simple illustrative rule, not a regulatory AQI calculation. The
-sequential model is illustrative and does not use Apache Flink.
+- I ran the pipeline for five minutes and observed the reading count grow from
+  230 to 534, with 534 contributions to the minute aggregates.
+- In a separate live snapshot on December 7, 2026 at 00:33 UTC, I observed
+  3,704 stored readings, averaging 19.5 µg/m³. The sequential model had scored
+  1,878 readings and flagged 54 as unusual relative to their sensor's history.
+  These counts change as the stream continues.
+- In that snapshot, the simulated Industrial sensor averaged 28.6 µg/m³ and
+  Hillcrest averaged 9.4 µg/m³. I designed the generator with different
+  baselines, so this difference demonstrates the dashboard rather than
+  establishing a real-world neighborhood comparison.
+
+I conclude that the demo can continuously ingest readings, update minute
+statistics and surface changes relative to each sensor's recent history.
+The dashboard's charts show at most 5,000 readings from the last hour;
+headline metrics are all-time.
+
+## Recommendations for stakeholders
+
+- I recommend using this dashboard to explore pipeline behavior and test
+  anomaly-review workflows, not to make public-health or regulatory decisions.
+  The readings are synthetic, and the 35.4 µg/m³ threshold is illustrative,
+  not a regulatory AQI calculation.
+- Before using the approach with real sensors, I recommend validating sensor
+  quality and calibrating the model's warm-up, window and alert threshold
+  against labeled real-world events. A flagged deviation is not proof of an
+  air-quality incident.
+- For a continuously available service, I recommend hosting Kafka and the
+  producer and consumer on managed or always-on infrastructure, monitoring
+  ingestion lag and failures, and using separate least-privilege database
+  roles. In this demo, new readings depend on the local services running.
+
+The sequential model is illustrative and does not use Apache Flink.
