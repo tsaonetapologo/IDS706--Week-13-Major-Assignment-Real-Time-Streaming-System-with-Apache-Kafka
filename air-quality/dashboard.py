@@ -44,6 +44,18 @@ def live_dashboard():
             minutes = pd.DataFrame(cursor.fetchall(), columns=[
                 "minute", "neighborhood", "sample_count", "mean_pm25", "high_reading_count",
             ])
+            cursor.execute("""
+                SELECT r.observed_at, r.sensor_id, r.neighborhood, r.pm25_ug_m3,
+                       s.history_count, s.expected_pm25, s.z_score, s.is_anomaly
+                FROM sensor_anomaly_scores AS s
+                JOIN readings AS r ON r.event_id = s.event_id
+                WHERE r.observed_at >= now() - interval '1 hour'
+                ORDER BY r.observed_at DESC LIMIT 5000
+            """)
+            scores = pd.DataFrame(cursor.fetchall(), columns=[
+                "observed_at", "sensor_id", "neighborhood", "pm25_ug_m3",
+                "history_count", "expected_pm25", "z_score", "is_anomaly",
+            ])
 
     columns = st.columns(4)
     columns[0].metric("Readings stored", f"{count:,}")
@@ -89,6 +101,41 @@ def live_dashboard():
         st.info("Waiting for minute aggregates.")
     else:
         st.dataframe(minutes, use_container_width=True, hide_index=True)
+
+    st.subheader("Sequential sensor anomaly detection")
+    st.caption(
+        "Each prediction uses the preceding 20 readings from the same sensor; "
+        "scores begin after 10 readings. A deviation of at least 3 standard "
+        "deviations is flagged, with a 2 µg/m³ minimum standard deviation."
+    )
+    if scores.empty or scores["z_score"].notna().sum() == 0:
+        st.info("Waiting for enough sensor history to score readings.")
+    else:
+        scored = scores.dropna(subset=["z_score"])
+        st.write(f"Anomalies in the last hour: {int(scored['is_anomaly'].sum())}")
+        sensor = st.selectbox("Sensor model", sorted(scored["sensor_id"].unique()))
+        sensor_scores = scored[scored["sensor_id"] == sensor]
+        lines = alt.Chart(sensor_scores).transform_fold(
+            ["pm25_ug_m3", "expected_pm25"], as_=["series", "value"],
+        ).mark_line().encode(
+            x=alt.X("observed_at:T", title="Time"),
+            y=alt.Y("value:Q", title="PM2.5 (µg/m³)"),
+            color=alt.Color("series:N", title="Observed or predicted"),
+        )
+        flags = alt.Chart(sensor_scores[sensor_scores["is_anomaly"]]).mark_point(
+            color="red", filled=True, size=90,
+        ).encode(
+            x="observed_at:T",
+            y="pm25_ug_m3:Q",
+            tooltip=["observed_at:T", "neighborhood:N", "pm25_ug_m3:Q", "expected_pm25:Q", "z_score:Q"],
+        )
+        st.altair_chart(lines + flags, use_container_width=True)
+        anomalies = scored[scored["is_anomaly"]]
+        if anomalies.empty:
+            st.info("No anomalies detected in the last hour.")
+        else:
+            st.dataframe(anomalies.head(20), use_container_width=True, hide_index=True)
+
     st.subheader("Latest readings")
     st.dataframe(readings.head(20), use_container_width=True, hide_index=True)
 

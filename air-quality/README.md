@@ -18,7 +18,7 @@ Synthetic sensors -> Python producer -> Kafka: air-quality-readings
                                              |
                                air-quality-storage consumer group
                                              |
-                     PostgreSQL transaction: readings + minute_air_quality
+        PostgreSQL transaction: readings + minute_air_quality + sensor scores/state
                                              |
                             Streamlit dashboard (refreshes every 5 s)
 ```
@@ -37,6 +37,24 @@ primary key and an atomic aggregate update prevent double counting on replay.
 Malformed events and storage or delivery errors fail visibly rather than
 being silently dropped. This is a single-node demonstration, not a
 high-availability Kafka deployment.
+
+## Sequential anomaly detection
+
+The consumer predicts each sensor's next PM2.5 value as the mean of its
+previous 20 readings (or the available history after a 10-reading warm-up).
+It flags readings whose absolute prediction error is at least three standard
+deviations, using a minimum standard deviation of 2 µg/m³ to avoid unstable
+scores for nearly constant readings. The dashboard compares observed and
+predicted values and marks anomalies.
+
+The model retains up to 21 values per sensor so it can score the current value
+against the preceding 20 in one database statement. The window and each event's
+score are stored in PostgreSQL in the same transaction as the raw reading and
+minute aggregate. Windows therefore
+survive restarts, and a replayed event cannot advance the model twice. Scores
+are generated for newly consumed events, not retroactively for old readings.
+This lightweight model detects unusual changes relative to recent history;
+it is not a health alert or a validated air-quality forecast.
 
 ## Run locally
 
@@ -66,7 +84,16 @@ docker compose -p air-quality-assignment -f air-quality/docker-compose.yml down
 ```
 
 Named volumes preserve the database and Kafka offsets across restarts. Database
-initialization scripts run only on a fresh PostgreSQL volume. If intentionally
+initialization scripts run only on a fresh PostgreSQL volume. For an existing
+local database created before sequential modeling was added, apply the
+idempotent migration once before starting the updated consumer and dashboard:
+
+```sh
+docker compose -p air-quality-assignment -f air-quality/docker-compose.yml exec -T db \
+  psql -v ON_ERROR_STOP=1 -U air_quality -d air_quality < air-quality/sequential_model.sql
+```
+
+If intentionally
 starting over, `docker compose -p air-quality-assignment -f air-quality/docker-compose.yml down -v`
 deletes this project's Kafka and database data.
 
@@ -86,8 +113,10 @@ database, while Kafka, the producer and consumer run on your own computer.
 The dashboard remains reachable when the computer is off, but no new readings
 arrive until the local services are running again.
 
-1. Create a Supabase project and run the contents of `schema.sql` in its SQL
-   editor once. The tables have row-level security enabled with no public
+1. Create a Supabase project and run `schema.sql`, then
+   `sequential_model.sql`, in its SQL editor. For an existing project, run
+   only `sequential_model.sql` before deploying the updated code. The tables
+   have row-level security enabled with no public
    policies. The pipeline uses a direct PostgreSQL connection, not the Data API.
 2. In Supabase's **Connect** dialog, copy the session-pooler connection string
    (IPv4 compatible), replace the password placeholder, and append
@@ -119,5 +148,5 @@ database; the consumer and dashboard connect to Supabase instead.
 The intended outcome is a steadily growing raw table and live per-minute
 aggregates visible on the dashboard. The dashboard's charts show at most 5,000
 readings from the last hour; headline metrics are all-time. The high threshold
-is a simple illustrative rule, not a regulatory AQI calculation. No Flink or
-sequential prediction extension is claimed.
+is a simple illustrative rule, not a regulatory AQI calculation. The
+sequential model is illustrative and does not use Apache Flink.

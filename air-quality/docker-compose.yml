@@ -45,6 +45,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+      - ./sequential_model.sql:/docker-entrypoint-initdb.d/sequential_model.sql:ro
 
   producer:
     build: .
